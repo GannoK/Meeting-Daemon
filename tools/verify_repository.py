@@ -6,6 +6,9 @@ import re
 from pathlib import Path
 from typing import NoReturn
 
+from check_machine_paths import find_violations as find_machine_paths
+from verify_sbd_clause import verify as verify_sbd_clause
+
 from airst_validate import run_all as airst_run_all
 from assurance_audit import audit as assurance_audit
 
@@ -74,6 +77,18 @@ REQUIRED = [
     "HARDENING/AIRST-HARDENING-001-PLAN.md",
     "HARDENING/AIRST-HARDENING-001-ACCEPTANCE.json",
     "HARDENING/PR-9-RECONCILIATION-2026-10-11.md",
+    "AGENTS.md",
+    "PARTNER_START_HERE.md",
+    "00_MEETING_DAEMON_CHARTER/00_SECURE_BY_DESIGN_CONSTITUTION.md",
+    "00_MEETING_DAEMON_CHARTER/01_PIPING_AND_WIRE_SCHEME.md",
+    "00_MEETING_DAEMON_CHARTER/02_TECHNOLOGY_INSPECTION_MATRIX.md",
+    "00_MEETING_DAEMON_CHARTER/COLLABORATOR_TRACK_BOARD.md",
+    "schemas/meeting-daemon-wire.schema.json",
+    "tools/verify_sbd_clause.py",
+    "tools/refresh_manifest.py",
+    "tools/check_machine_paths.py",
+    "tests/test_machine_path_scan.py",
+    ".agents/skills/meeting-daemon-research/SKILL.md",
 ]
 
 
@@ -136,6 +151,18 @@ for md in ROOT.rglob("*.md"):
         if local and not (md.parent / local).resolve().exists():
             fail(f"broken local link in {md.relative_to(ROOT)}: {target}")
 
+sbd_failures = verify_sbd_clause()
+if sbd_failures:
+    for item in sbd_failures:
+        print(f"SBD_CLAUSE_FAIL: {item}")
+    fail("INV-MD-SBD-000 immutable Secure-By-Design clause verification failed")
+
+machine_path_findings = find_machine_paths()
+if machine_path_findings:
+    for item in machine_path_findings:
+        print(f"MACHINE_PATH_VIOLATION: {item}")
+    fail("machine-specific path or private LAN address in a tracked file (SEC-BOUND-0005)")
+
 assurance_failures, manual_controls = assurance_audit()
 if assurance_failures:
     for item in assurance_failures:
@@ -152,5 +179,6 @@ if airst_failures:
 
 print(
     f"REPOSITORY_VERIFY=PASS files={len(expected_files)} "
-    f"manual_controls={len(manual_controls)} airst_controls={len(airst_results)}"
+    f"manual_controls={len(manual_controls)} airst_controls={len(airst_results)} "
+    "sbd_clause=INV-MD-SBD-000 machine_paths=clean"
 )

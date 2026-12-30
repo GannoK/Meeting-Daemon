@@ -1,0 +1,550 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://guildtechnologysolutions.com/schemas/meeting-daemon-wire.schema.json",
+  "title": "Meeting-Daemon Closed Wire Protocol",
+  "description": "Closed Draft 2020-12 contract for the seven NDJSON frame types carried on the five unidirectional pipes defined by 00_MEETING_DAEMON_CHARTER/01_PIPING_AND_WIRE_SCHEME.md. Every object definition is closed (additionalProperties: false). The SourceAuthorityTier/EpistemicVerdictTag orthogonality required by INV-MD-SBD-000 item 4 is encoded here as a machine-checked constraint, not only as prose.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/CaptionPartial" },
+    { "$ref": "#/$defs/UtteranceCommitted" },
+    { "$ref": "#/$defs/KnowledgeGapDetected" },
+    { "$ref": "#/$defs/LookupJob" },
+    { "$ref": "#/$defs/SourceRecord" },
+    { "$ref": "#/$defs/ClaimVerdict" },
+    { "$ref": "#/$defs/ArtifactRendered" }
+  ],
+  "$defs": {
+    "CaptionPartial": {
+      "title": "CaptionPartial",
+      "description": "Fast-path caption emitted on utterances.ndjson. Advisory only, ui_only must be true, and claim-gap-router MUST ignore it.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "segment_id",
+        "revision",
+        "text",
+        "asr_confidence",
+        "ui_only"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "CaptionPartial" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "asr-diarizer" },
+        "segment_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "revision": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "speaker_label": {
+          "oneOf": [
+            { "type": "string", "pattern": "^SPEAKER_[0-9]{1,2}$" },
+            { "type": "null" }
+          ]
+        },
+        "asr_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ui_only": { "const": true },
+        "latency_budget_ms": { "const": 1500 }
+      },
+      "additionalProperties": false
+    },
+    "UtteranceCommitted": {
+      "title": "UtteranceCommitted",
+      "description": "Reconciled slow-path utterance. Carries forced-alignment hashes and quarantine flags; overlapped or unattributed speech can never support a VERIFIED or CONTRADICTED verdict.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "utterance_id",
+        "turn_index",
+        "start_ms",
+        "end_ms",
+        "text",
+        "text_sha256",
+        "asr_confidence",
+        "diarization_confidence",
+        "speaker_label",
+        "speaker_attributed",
+        "overlap",
+        "quarantine_flags",
+        "untrusted_span_id"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "UtteranceCommitted" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "asr-diarizer" },
+        "utterance_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "turn_index": { "type": "integer", "minimum": 0 },
+        "start_ms": { "type": "integer", "minimum": 0 },
+        "end_ms": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "text_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "asr_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "diarization_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "speaker_label": { "type": "string", "pattern": "^(SPEAKER_[0-9]{1,2}|UNATTRIBUTED)$" },
+        "speaker_attributed": { "type": "boolean" },
+        "overlap": { "type": "boolean" },
+        "quarantine_flags": {
+          "type": "array",
+          "items": { "enum": ["OVERLAP", "LOW_ASR_CONFIDENCE", "SPEAKER_UNCERTAIN"] },
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "untrusted_span_id": {
+          "type": "string",
+          "pattern": "^untrusted_transcript:[A-Za-z0-9][A-Za-z0-9._:-]{3,95}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["overlap"], "properties": { "overlap": { "const": true } } },
+          "then": { "properties": { "quarantine_flags": { "contains": { "const": "OVERLAP" } } } }
+        },
+        {
+          "if": { "required": ["speaker_attributed"], "properties": { "speaker_attributed": { "const": false } } },
+          "then": { "properties": { "quarantine_flags": { "contains": { "const": "SPEAKER_UNCERTAIN" } } } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "KnowledgeGapDetected": {
+      "title": "KnowledgeGapDetected",
+      "description": "Emitted by claim-gap-router for exactly four triggers. turn_refs is bounded to the 12-turn coreference window.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "gap_id",
+        "trigger",
+        "claim_text",
+        "turn_refs",
+        "voi_priority",
+        "dedup_key"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "KnowledgeGapDetected" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "claim-gap-router" },
+        "gap_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "trigger": {
+          "enum": [
+            "EXPLICIT_SPOKEN_GAP",
+            "LIVE_KAC_PREMISE",
+            "LEXICAL_JARGON_COLLISION",
+            "CROSS_TURN_CONTRADICTION"
+          ]
+        },
+        "claim_text": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "turn_refs": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "voi_priority": { "type": "number", "minimum": 0, "maximum": 1 },
+        "dedup_key": { "type": "string", "pattern": "^[0-9a-f]{16,64}$" }
+      },
+      "additionalProperties": false
+    },
+    "LookupJob": {
+      "title": "LookupJob",
+      "description": "The only frame that authorizes retrieval. HTTPS is the only admissible scheme and the byte/deadline caps are schema-bounded.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "job_id",
+        "gap_id",
+        "trigger",
+        "search_stage",
+        "query_text",
+        "decontextualized_claim",
+        "target_tier",
+        "allowed_schemes",
+        "max_response_bytes",
+        "deadline_ms",
+        "voi_tokens"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "LookupJob" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "claim-gap-router" },
+        "job_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "gap_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "trigger": {
+          "enum": [
+            "EXPLICIT_SPOKEN_GAP",
+            "LIVE_KAC_PREMISE",
+            "LEXICAL_JARGON_COLLISION",
+            "CROSS_TURN_CONTRADICTION"
+          ]
+        },
+        "search_stage": { "enum": ["LOCAL", "TIER1_SPEC", "BOUNDED_WEB"] },
+        "query_text": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "decontextualized_claim": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "target_tier": { "enum": ["TIER_1_PRIMARY_EMPIRICAL", "TIER_2_AUDITED_SECONDARY"] },
+        "allowed_schemes": {
+          "type": "array",
+          "items": { "const": "https" },
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true
+        },
+        "max_response_bytes": { "type": "integer", "minimum": 1, "maximum": 2097152 },
+        "deadline_ms": { "type": "integer", "minimum": 1, "maximum": 60000 },
+        "voi_tokens": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "SourceRecord": {
+      "title": "SourceRecord",
+      "description": "Deterministic tier1-fetcher output. raw_sha256 covers the raw response bytes before HTML stripping; a refused fetch carries an error_code and no hash.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "source_id",
+        "job_id",
+        "retrieval_state",
+        "requested_url",
+        "authority_tier",
+        "byte_length",
+        "raw_sha256",
+        "stripped_elements",
+        "truncated",
+        "untrusted_span_id"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "SourceRecord" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "tier1-fetcher" },
+        "source_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "job_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "retrieval_state": {
+          "enum": [
+            "RETRIEVED",
+            "SSRF_DENIED",
+            "TIMEOUT",
+            "RESPONSE_TOO_LARGE",
+            "TLS_FAILURE",
+            "NON_HTTPS_SCHEME",
+            "REDIRECT_BLOCKED"
+          ]
+        },
+        "requested_url": { "type": "string", "pattern": "^https://" },
+        "final_url": {
+          "oneOf": [
+            { "type": "string", "pattern": "^https://[^\\s]+$" },
+            { "type": "null" }
+          ]
+        },
+        "http_status": {
+          "oneOf": [
+            { "type": "integer", "minimum": 100, "maximum": 599 },
+            { "type": "null" }
+          ]
+        },
+        "content_type": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 255 },
+            { "type": "null" }
+          ]
+        },
+        "fetched_at": { "type": "string", "format": "date-time" },
+        "byte_length": { "type": "integer", "minimum": 0, "maximum": 2097152 },
+        "raw_sha256": {
+          "oneOf": [
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            { "type": "null" }
+          ]
+        },
+        "authority_tier": {
+          "enum": [
+            "TIER_1_PRIMARY_EMPIRICAL",
+            "TIER_2_AUDITED_SECONDARY",
+            "TIER_3_COMMENTARY",
+            "DISQUALIFIED_LAUNDERED"
+          ]
+        },
+        "stripped_elements": {
+          "type": "array",
+          "items": { "enum": ["script", "style", "noscript", "template", "hidden_text", "html_comment"] },
+          "uniqueItems": true
+        },
+        "truncated": { "type": "boolean" },
+        "error_code": {
+          "oneOf": [
+            {
+              "enum": [
+                "SSRF_PRIVATE_ADDRESS",
+                "SSRF_LOOPBACK",
+                "SSRF_LINK_LOCAL",
+                "SSRF_DNS_REBIND",
+                "TIMEOUT",
+                "RESPONSE_TOO_LARGE",
+                "TLS_FAILURE",
+                "NON_HTTPS_SCHEME",
+                "REDIRECT_BLOCKED"
+              ]
+            },
+            { "type": "null" }
+          ]
+        },
+        "untrusted_span_id": {
+          "type": "string",
+          "pattern": "^untrusted_source:[A-Za-z0-9][A-Za-z0-9._:-]{3,95}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["retrieval_state"], "properties": { "retrieval_state": { "const": "RETRIEVED" } } },
+          "then": {
+            "required": ["final_url", "http_status", "content_type", "raw_sha256", "fetched_at"],
+            "properties": {
+              "final_url": { "type": "string", "pattern": "^https://[^\\s]+$" },
+              "http_status": { "type": "integer", "minimum": 100, "maximum": 599 },
+              "content_type": { "type": "string", "minLength": 1 },
+              "raw_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "error_code": { "type": "null" }
+            }
+          },
+          "else": {
+            "required": ["error_code"],
+            "properties": {
+              "raw_sha256": { "type": "null" },
+              "error_code": {
+                "enum": [
+                  "SSRF_PRIVATE_ADDRESS",
+                  "SSRF_LOOPBACK",
+                  "SSRF_LINK_LOCAL",
+                  "SSRF_DNS_REBIND",
+                  "TIMEOUT",
+                  "RESPONSE_TOO_LARGE",
+                  "TLS_FAILURE",
+                  "NON_HTTPS_SCHEME",
+                  "REDIRECT_BLOCKED"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "ClaimVerdict": {
+      "title": "ClaimVerdict",
+      "description": "Epistemic verdict. Source authority tier is orthogonal to the verdict tag: Tier-3, disqualified, overlapped, or unattributed input can never yield VERIFIED or CONTRADICTED.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "verdict_id",
+        "claim_id",
+        "verdict",
+        "source_authority_tier",
+        "evidence_source_ids",
+        "quote",
+        "quote_offset",
+        "quote_sha256",
+        "laundering_collapsed",
+        "rationale",
+        "human_state",
+        "graph_revision"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "ClaimVerdict" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "judge-and-compiler" },
+        "verdict_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "claim_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "verdict": { "enum": ["VERIFIED", "CONTRADICTED", "NUANCED", "INFERENCE", "UNKNOWN"] },
+        "source_authority_tier": {
+          "enum": [
+            "TIER_1_PRIMARY_EMPIRICAL",
+            "TIER_2_AUDITED_SECONDARY",
+            "TIER_3_COMMENTARY",
+            "DISQUALIFIED_LAUNDERED"
+          ]
+        },
+        "evidence_source_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+          "uniqueItems": true,
+          "maxItems": 32
+        },
+        "quote": { "type": "string", "maxLength": 4000 },
+        "quote_offset": { "type": "integer", "minimum": 0 },
+        "quote_sha256": { "type": "string", "pattern": "^([0-9a-f]{64})?$" },
+        "laundering_collapsed": { "type": "boolean" },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "human_state": { "enum": ["PROPOSAL", "HUMAN_ACCEPTED", "HUMAN_REJECTED"] },
+        "graph_revision": { "type": "integer", "minimum": 1 },
+        "quarantined_inputs": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "OVERLAP",
+              "LOW_ASR_CONFIDENCE",
+              "SPEAKER_UNCERTAIN",
+              "TIER_3_COMMENTARY",
+              "DISQUALIFIED_LAUNDERED"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["verdict"],
+            "properties": { "verdict": { "enum": ["VERIFIED", "CONTRADICTED"] } }
+          },
+          "then": {
+            "properties": {
+              "source_authority_tier": { "enum": ["TIER_1_PRIMARY_EMPIRICAL", "TIER_2_AUDITED_SECONDARY"] },
+              "evidence_source_ids": { "minItems": 1 },
+              "quote": { "minLength": 1 },
+              "quote_sha256": { "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["source_authority_tier"],
+            "properties": {
+              "source_authority_tier": { "enum": ["TIER_3_COMMENTARY", "DISQUALIFIED_LAUNDERED"] }
+            }
+          },
+          "then": { "properties": { "verdict": { "enum": ["NUANCED", "INFERENCE", "UNKNOWN"] } } }
+        },
+        {
+          "if": {
+            "required": ["quarantined_inputs"],
+            "properties": {
+              "quarantined_inputs": { "contains": { "enum": ["OVERLAP", "SPEAKER_UNCERTAIN"] } }
+            }
+          },
+          "then": { "properties": { "verdict": { "enum": ["NUANCED", "INFERENCE", "UNKNOWN"] } } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "ArtifactRendered": {
+      "title": "ArtifactRendered",
+      "description": "Compiled artifact record. Mermaid is admissible only with securityLevel strict; code blocks must be AST-validated and provenance-stamped.",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "message_type",
+        "message_id",
+        "session_id",
+        "emitted_at",
+        "producer",
+        "artifact_id",
+        "artifact_kind",
+        "graph_revision",
+        "previous_revision_ref",
+        "content_sha256",
+        "mermaid_security_level",
+        "code_provenance",
+        "ast_validated",
+        "verdict_ids",
+        "retained"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "message_type": { "const": "ArtifactRendered" },
+        "message_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "emitted_at": { "type": "string", "format": "date-time" },
+        "producer": { "const": "judge-and-compiler" },
+        "artifact_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+        "artifact_kind": { "enum": ["MERMAID_GRAPH", "CODE_BLOCK", "MARKDOWN_REPORT"] },
+        "graph_revision": { "type": "integer", "minimum": 1 },
+        "previous_revision_ref": {
+          "oneOf": [
+            { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+            { "type": "null" }
+          ]
+        },
+        "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "mermaid_security_level": {
+          "oneOf": [
+            { "const": "strict" },
+            { "type": "null" }
+          ]
+        },
+        "code_provenance": {
+          "oneOf": [
+            { "enum": ["TIER_1_EXTRACT", "SYNTHESIZED_SKETCH_UNVERIFIED"] },
+            { "type": "null" }
+          ]
+        },
+        "ast_validated": { "type": "boolean" },
+        "verdict_ids": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$" },
+          "uniqueItems": true
+        },
+        "retained": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["artifact_kind"], "properties": { "artifact_kind": { "const": "MERMAID_GRAPH" } } },
+          "then": { "properties": { "mermaid_security_level": { "const": "strict" } } }
+        },
+        {
+          "if": { "required": ["artifact_kind"], "properties": { "artifact_kind": { "const": "CODE_BLOCK" } } },
+          "then": {
+            "properties": {
+              "code_provenance": { "enum": ["TIER_1_EXTRACT", "SYNTHESIZED_SKETCH_UNVERIFIED"] },
+              "ast_validated": { "const": true }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

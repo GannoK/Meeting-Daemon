@@ -31,7 +31,7 @@ ruff check --cache-dir /tmp/ruff-airst tools tests
 ruff format --check --cache-dir /tmp/ruff-airst tools tests
 mypy --cache-dir /tmp/mypy-airst tools tests
 zizmor --offline --strict-collection . && actionlint && unshare -rn reuse lint
-unshare -rn python3 -B "/home/gannok/Guild Technology Solutions/gts-psi/tools/validate_security_profile.py" --repo-root . --require-reuse-cli
+unshare -rn python3 -B "<controls-repo>/tools/validate_security_profile.py" --repo-root . --require-reuse-cli
 ```
 
 Passing these checks proves the repository is internally consistent. It does not prove a research conclusion is true, and it does not award qualification to a derivative.
