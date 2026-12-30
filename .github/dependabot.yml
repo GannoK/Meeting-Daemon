@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - security
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - security
+    ignore:
+      # mypy 2.4.0-2.5.x fails this repository's typecheck gate. Hold the
+      # declared 1.20.2 pin and re-evaluate the range before widening it.
+      - dependency-name: "mypy"
+        versions:
+          - ">= 2.4.0, < 2.6.0"

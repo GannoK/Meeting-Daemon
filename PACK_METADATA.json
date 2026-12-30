@@ -1,0 +1,26 @@
+{
+  "name": "GTS AI Research System Template",
+  "template_id": "GTS-AIRST",
+  "canonical_metadata": "AIRST_METADATA.json",
+  "version": "0.5.0",
+  "version_semantics": "last-declared-release-base",
+  "next_planned_version": "0.6.0",
+  "development_state": "RELEASED",
+  "new_release_declared": true,
+  "status": "dual-tier-public-release",
+  "repository": "https://github.com/GannoK/GTS-AI-Research-System-Template",
+  "license": "Apache-2.0 AND FSL-1.1-ALv2 AND LicenseRef-GTS-Docs-NonCompeting",
+  "creator": "Kyle Gannon (GannoK)",
+  "historical_license": {
+    "through_version": "0.1.0",
+    "license": "CC-BY-4.0",
+    "boundary_branch": "legacy/v0.1.0-cc-by-4.0",
+    "boundary_commit": "ea8013071844b59cecec25f3270d78c9c1652450"
+  },
+  "method_selection": "ADOPT -> PROFILE -> EXTEND -> BUILD",
+  "profiles": [
+    "EXPLORATORY",
+    "EVIDENCE-BASED",
+    "HIGH ASSURANCE"
+  ]
+}

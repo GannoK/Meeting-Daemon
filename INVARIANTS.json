@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "template_id": "GTS-AIRST",
+  "invariants": [
+    {
+      "id": "AIRST-INV-001",
+      "statement": "Model output is not authoritative evidence for external factual claims merely because it was generated, cited, fluent, or confident. Recorded model output may serve as observational evidence when the model itself is the object of study and provenance is preserved.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-002",
+      "statement": "Every material claim remains traceable to evidence and source identity.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-003",
+      "statement": "Authoritative and primary sources are preferred when appropriate; secondary summaries do not silently replace them.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-004",
+      "statement": "Observation, inference, finding, recommendation, and decision remain semantically distinct.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-005",
+      "statement": "Contradictory evidence is preserved and addressed rather than discarded.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-006",
+      "statement": "Uncertainty, limitations, and unresolved ambiguity remain explicit.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-007",
+      "statement": "Material hypotheses are subjected to contradiction and falsification effort.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-008",
+      "statement": "Source freshness, correction, retraction, and supersession state are tracked where material.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-009",
+      "statement": "Research provenance and material transformations remain recoverable.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-010",
+      "statement": "Verification is required before promotion beyond what available evidence demonstrates.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-011",
+      "statement": "Consequential decisions remain under the responsible operator or authority.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-012",
+      "statement": "Research findings do not silently become canonical architecture, policy, or production state.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-013",
+      "statement": "Change history and template/derivative lineage remain traceable.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    },
+    {
+      "id": "AIRST-INV-014",
+      "statement": "Reproducibility is preserved where practical and proportional to consequence.",
+      "operator_override": "REQUIRES_PARENT_ARCHITECTURE_REVIEW"
+    }
+  ],
+  "crosswalks": {
+    "epistemic_tags": {
+      "[VERIFIED]": {
+        "starter_pack_tag": "VERIFIED",
+        "guild_workflow_state": "CURRENT_VERIFIED",
+        "psi_maturity_equivalent": "ESTABLISHED_OR_ACCEPTED",
+        "requires_raw_artifact_sha256": true
+      },
+      "[PRIOR-EVIDENCE]": {
+        "starter_pack_tag": "DOCUMENTED PRIOR EVIDENCE",
+        "guild_workflow_state": "APPROVED_HISTORICAL",
+        "psi_maturity_equivalent": "PROVISIONAL",
+        "requires_raw_artifact_sha256": false
+      },
+      "[USER-INPUT]": {
+        "starter_pack_tag": "USER-PROVIDED",
+        "guild_workflow_state": "PROPOSED_OPERATOR_SCOPE",
+        "psi_maturity_equivalent": "HYPOTHESIS_UNTESTED",
+        "requires_raw_artifact_sha256": false
+      },
+      "[INFERENCE]": {
+        "starter_pack_tag": "INFERENCE",
+        "guild_workflow_state": "INFERRED",
+        "psi_maturity_equivalent": "EXPERIMENTAL_HYPOTHESIS",
+        "requires_raw_artifact_sha256": false
+      },
+      "[UNKNOWN]": {
+        "starter_pack_tag": "UNKNOWN",
+        "guild_workflow_state": "NOT_RUN_OR_BLOCKED",
+        "psi_maturity_equivalent": "SPECULATIVE",
+        "requires_raw_artifact_sha256": false
+      }
+    },
+    "assurance_to_rigor_profiles": {
+      "STARTER": {
+        "rigor_profile": "EXPLORATORY",
+        "production_or_waiver_allowed": false
+      },
+      "PRODUCTION": {
+        "rigor_profile": "EVIDENCE-BASED",
+        "production_or_waiver_allowed": true
+      },
+      "HIGH ASSURANCE": {
+        "rigor_profile": "HIGH ASSURANCE",
+        "production_or_waiver_allowed": true
+      }
+    }
+  }
+}
